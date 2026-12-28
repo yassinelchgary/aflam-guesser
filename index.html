@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aflam Guesser</title>
+  <meta name="description" content="Guess popular Moroccan movies from a single frame. 10 movie rounds, simple 4 digit seed codes, no leaderboard.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="accent-bar" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <button type="button" class="brand" id="home-btn" aria-label="Go to home screen">
+      <svg class="brand-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+        <path d="M2 9h20"></path>
+        <path d="M7 4l3 5"></path>
+        <path d="M14 4l3 5"></path>
+      </svg>
+      <span class="brand-text">Aflam Guesser</span>
+    </button>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- START VIEW -->
+    <section id="view-start" class="view view-start" aria-labelledby="start-title">
+      <div class="hero">
+        <h1 id="start-title">Can you name the <span class="highlight">Moroccan</span> movie from <span class="highlight">one frame</span>?</h1>
+        <p class="subtitle">
+          10 random Moroccan movies. Four choices per round, no timer, no leaderboard. Just play and share your seed.
+        </p>
+
+        <div class="start-actions">
+          <button type="button" class="btn-primary btn-lg" id="play-random-btn">
+            <svg class="btn-icon-svg" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z"></path>
+            </svg>
+            <span>Start New Game</span>
+          </button>
+        </div>
+
+        <form id="seed-form" class="seed-box" aria-label="Play a shared seed">
+          <label for="seed-input" class="seed-label">Seed code</label>
+          <input
+            id="seed-input"
+            name="seed"
+            type="text"
+            inputmode="numeric"
+            placeholder="1223"
+            maxlength="4"
+            pattern="[0-9]{4}"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button type="submit" class="btn-secondary btn-seed">Play</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="view-quiz" class="view view-quiz" hidden aria-label="Movie quiz round">
+      <div class="quiz-topbar">
+        <div class="quiz-stats">
+          <span class="stat-pill" id="round-counter">Movie 1 / 10</span>
+          <span class="stat-pill stat-score">Score: <strong id="score-counter">0</strong></span>
+        </div>
+
+        <div class="seed-chip">
+          <span class="seed-chip-label">Seed:</span>
+          <code id="active-seed-code">0000</code>
+          <span class="copy">
+            <button
+              type="button"
+              class="copy-button"
+              command="--copy"
+              commandfor="active-seed-code"
+              aria-label="Copy seed code"
+            >
+              <svg class="icon icon-copy" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <svg class="icon icon-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </button>
+            <span class="tip" role="status"></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <figure class="frame-stage" id="frame-stage">
+        <img id="quiz-frame-img" alt="Movie frame to identify">
+        <figcaption class="visually-hidden">Identify which Moroccan movie this frame comes from.</figcaption>
+      </figure>
+
+      <div id="choices-grid" class="choices-grid" role="group" aria-label="Choose the movie title"></div>
+
+      <div class="quiz-footer">
+        <div id="sr-feedback" class="visually-hidden" role="status" aria-live="polite"></div>
+        <button type="button" class="btn-primary btn-next" id="next-btn" hidden>
+          <span id="next-btn-label">Next Movie</span>
+          <svg class="btn-icon-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path>
+            <path d="M13 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- RESULT VIEW -->
+    <section id="view-result" class="view view-result" hidden aria-labelledby="result-heading">
+      <div class="result-card" id="result-card">
+        <div class="result-header">
+          <div class="result-seed-badge">
+            <span>Seed</span>
+            <code id="result-seed-code">0000</code>
+          </div>
+        </div>
+
+        <div class="result-hero">
+          <p class="result-score" id="result-score"><span id="result-score-num">0</span><span class="result-score-total"> / 10</span></p>
+          <h1 id="result-heading" class="result-verdict">Not bad!</h1>
+          <div class="result-dots" id="result-dots" aria-label="Round by round results"></div>
+        </div>
+
+        <ol class="result-list" id="result-list" aria-label="Movie links to exact frame timestamps"></ol>
+
+        <p class="result-watermark">Tap any movie to jump to the exact frame on YouTube. Seed: <strong id="result-watermark-seed">0000</strong></p>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn-primary" id="replay-seed-btn">
+          <svg class="btn-icon-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Play the same game</span>
+        </button>
+        <button type="button" class="btn-secondary" id="play-again-btn">
+          <svg class="btn-icon-svg" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"></path>
+            <path d="m18 2 4 4-4 4"></path>
+            <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"></path>
+            <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"></path>
+            <path d="m18 14 4 4-4 4"></path>
+          </svg>
+          <span>Play new game</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Made by <a href="https://github.com/yassinelchgary" target="_blank" rel="noopener noreferrer">@yassinelchgary</a></p>
+  </footer>
+
+  <script src="movies.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
