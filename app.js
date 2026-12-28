@@ -29,6 +29,7 @@
 
   const resultSeedCode = document.getElementById('result-seed-code');
   const resultScoreNum = document.getElementById('result-score-num');
+  const resultScoreTotal = document.getElementById('result-score-total');
   const resultHeading = document.getElementById('result-heading');
   const resultDots = document.getElementById('result-dots');
   const resultList = document.getElementById('result-list');
@@ -150,10 +151,35 @@
   }
 
   function normalizeSeed(raw) {
-    const digits = (raw || '').replace(/\D/g, '').slice(0, 4);
+    const clean = (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (clean === 'KNZ') return 'KNZ';
+    const digits = clean.replace(/\D/g, '');
     if (digits.length === 4) return digits;
     if (digits.length > 0) return digits.padStart(4, '0');
     return generateSeed();
+  }
+
+  let knzLoadPromise = null;
+  function loadKnzMovies() {
+    if (Array.isArray(window.KNZ_MOVIES) && window.KNZ_MOVIES.length >= 4) {
+      return Promise.resolve(window.KNZ_MOVIES);
+    }
+    if (!knzLoadPromise) {
+      knzLoadPromise = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'knz.js';
+        s.onload = () => {
+          if (Array.isArray(window.KNZ_MOVIES) && window.KNZ_MOVIES.length >= 4) {
+            resolve(window.KNZ_MOVIES);
+          } else {
+            reject(new Error('KNZ movie list unavailable'));
+          }
+        };
+        s.onerror = () => reject(new Error('Could not load KNZ challenge'));
+        document.head.append(s);
+      });
+    }
+    return knzLoadPromise;
   }
 
   function shuffleWithRng(arr, rng) {
@@ -165,14 +191,15 @@
     return copy;
   }
 
-  function buildRounds(seed) {
+  function buildRounds(seed, pool, countOverride) {
     const rng = mulberry32(hashSeed(seed));
-    const count = Math.min(ROUNDS_PER_GAME, ALL_MOVIES.length);
-    const chosen = shuffleWithRng(ALL_MOVIES, rng).slice(0, count);
+    const targetCount = countOverride || ROUNDS_PER_GAME;
+    const count = Math.min(targetCount, pool.length);
+    const chosen = shuffleWithRng(pool, rng).slice(0, count);
 
     return chosen.map((correct) => {
       const distractors = shuffleWithRng(
-        ALL_MOVIES.filter((m) => m.id !== correct.id),
+        pool.filter((m) => m.id !== correct.id),
         rng
       ).slice(0, CHOICES_PER_ROUND - 1);
       const options = shuffleWithRng([correct, ...distractors], rng);
@@ -202,16 +229,31 @@
     }
   }
 
-  function startGame(rawSeed) {
-    if (ALL_MOVIES.length < 4) {
+  async function startGame(rawSeed) {
+    clearFrameImage();
+    const seed = normalizeSeed(rawSeed);
+    let pool = ALL_MOVIES;
+    let roundCount = ROUNDS_PER_GAME;
+
+    if (seed === 'KNZ') {
+      try {
+        const knzPool = await loadKnzMovies();
+        pool = knzPool.filter((m) => m && m.frame);
+        roundCount = pool.length;
+      } catch {
+        alert('This special seed is not ready yet.');
+        return;
+      }
+    }
+
+    if (pool.length < 4) {
       alert('Not enough movies loaded yet. Make sure movies.js has at least 4 movies.');
       return;
     }
-    clearFrameImage();
-    const seed = normalizeSeed(rawSeed);
+
     state = {
       seed,
-      rounds: buildRounds(seed),
+      rounds: buildRounds(seed, pool, roundCount),
       index: 0,
       score: 0,
       answered: false,
@@ -317,6 +359,7 @@
     resultSeedCode.textContent = state.seed;
     resultWatermarkSeed.textContent = state.seed;
     resultScoreNum.textContent = String(state.score);
+    resultScoreTotal.textContent = ` / ${total}`;
     resultHeading.textContent = getVerdict(state.score, total);
 
     resultDots.innerHTML = '';
@@ -467,7 +510,7 @@
   nextBtn.addEventListener('click', advanceRound);
 
   seedInput.addEventListener('input', () => {
-    seedInput.value = seedInput.value.replace(/\D/g, '').slice(0, 4);
+    seedInput.value = seedInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   });
 
   seedForm.addEventListener('submit', (e) => {
